@@ -64,12 +64,14 @@ public class KvasSMPPrefixPlugin extends JavaPlugin implements Listener {
     public void onChat(AsyncChatEvent event) {
         Player player = event.getPlayer();
         PrefixDefinition def = manager.getPlayerPrefix(player.getUniqueId());
-        Component suffixComp = Component.empty();
+        final Component suffixComp;
 
         if (def != null) {
             String space = getConfig().getString("settings.space-before-suffix", " ");
             suffixComp = Component.text(space)
                     .append(GradientUtil.animatedGradient(def.suffix(), def.colors(), globalPhase));
+        } else {
+            suffixComp = Component.empty();
         }
 
         event.renderer((source, sourceDisplayName, message, viewer) ->
