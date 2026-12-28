@@ -1,0 +1,21 @@
+settings:
+  update-interval-ticks: 4 # как часто сдвигается перелив в TAB
+  chat-format: "<white><player><suffix></white><gray>:</gray> <message>"
+  tab-format: "<white><player><suffix></white>"
+  space-before-suffix: " "
+
+prefixes:
+  dragon:
+    label: "Дракон"
+    suffix: "[Дракон]"
+    colors: ["#FF55FF", "#AA00FF", "#55FFFF"]
+    speed: 0.08
+    permission: "kvassmp.prefix.dragon"
+    icon: "DRAGON_HEAD"
+  flame:
+    label: "Пламя"
+    suffix: "[Пламя]"
+    colors: ["#FFAA00", "#FF5555", "#FFFF55"]
+    speed: 0.10
+    permission: "kvassmp.prefix.flame"
+    icon: "BLAZE_POWDER"
