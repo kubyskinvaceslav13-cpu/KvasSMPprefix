@@ -1,0 +1,18 @@
+name: KvasSMPPrefix
+version: 1.0.0
+main: ru.kvassmp.prefix.KvasSMPPrefixPlugin
+api-version: "1.21"
+folia-supported: false
+commands:
+  pref:
+    description: Открыть меню выбора суффикса
+    aliases: [prefix]
+    usage: /pref
+  apref:
+    description: Админ-панель настройки суффиксов
+    permission: kvassmp.prefix.admin
+    usage: /apref
+permissions:
+  kvassmp.prefix.admin:
+    description: Доступ к панели управления префиксами
+    default: op
