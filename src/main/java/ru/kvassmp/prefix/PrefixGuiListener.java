@@ -6,28 +6,46 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 
 public class PrefixGuiListener implements Listener {
 
-    private static final String PLAYER_TITLE = "Выбор суффикса";
-    private static final String ADMIN_TITLE = "Админ-панель суффиксов";
+    private static final class PlayerMenuHolder implements InventoryHolder {
+        @Override
+        public Inventory getInventory() {
+            return null;
+        }
+    }
+
+    private static final class AdminMenuHolder implements InventoryHolder {
+        @Override
+        public Inventory getInventory() {
+            return null;
+        }
+    }
 
     private final KvasSMPPrefixPlugin plugin;
-    private final Map<UUID, String> adminEditingId = new HashMap<>();
 
     public PrefixGuiListener(KvasSMPPrefixPlugin plugin) {
         this.plugin = plugin;
     }
 
     public void openPlayerMenu(Player player) {
-        Inventory inv = Bukkit.createInventory(null, 27, Component.text(PLAYER_TITLE, NamedTextColor.DARK_PURPLE));
+        Inventory inv = Bukkit.createInventory(
+                new PlayerMenuHolder(),
+                27,
+                Component.text("Выбор суффикса", NamedTextColor.DARK_PURPLE)
+        );
         int slot = 10;
         double phase = (System.currentTimeMillis() % 4000L) / 4000.0;
 
@@ -40,8 +58,10 @@ public class PrefixGuiListener implements Listener {
             meta.displayName(GradientUtil.animatedGradient(def.suffix(), def.colors(), phase));
             List<Component> lore = new ArrayList<>();
             lore.add(Component.text("ID: " + def.id(), NamedTextColor.GRAY));
-            lore.add(Component.text(unlocked ? "Нажмите, чтобы надеть" : "Недоступно (нужен донат/право)",
-                    unlocked ? NamedTextColor.GREEN : NamedTextColor.RED));
+            lore.add(Component.text(
+                    unlocked ? "Нажмите, чтобы надеть" : "Недоступно (нужен донат/право)",
+                    unlocked ? NamedTextColor.GREEN : NamedTextColor.RED
+            ));
             meta.lore(lore);
             item.setItemMeta(meta);
             inv.setItem(slot++, item);
@@ -57,7 +77,11 @@ public class PrefixGuiListener implements Listener {
     }
 
     public void openAdminMenu(Player player) {
-        Inventory inv = Bukkit.createInventory(null, 54, Component.text(ADMIN_TITLE, NamedTextColor.DARK_RED));
+        Inventory inv = Bukkit.createInventory(
+                new AdminMenuHolder(),
+                54,
+                Component.text("Админ-панель суффиксов", NamedTextColor.DARK_RED)
+        );
         int slot = 0;
         double phase = (System.currentTimeMillis() % 4000L) / 4000.0;
 
@@ -87,15 +111,36 @@ public class PrefixGuiListener implements Listener {
         player.openInventory(inv);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
+    public void onDrag(InventoryDragEvent event) {
+        InventoryHolder holder = event.getView().getTopInventory().getHolder();
+        if (holder instanceof PlayerMenuHolder || holder instanceof AdminMenuHolder) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
     public void onClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        String title = event.getView().getTitle();
+
+        InventoryHolder topHolder = event.getView().getTopInventory().getHolder();
+        boolean isPlayerMenu = topHolder instanceof PlayerMenuHolder;
+        boolean isAdminMenu = topHolder instanceof AdminMenuHolder;
+        if (!isPlayerMenu && !isAdminMenu) return;
+
+        // Блокируем любые клики в верхнем меню и Shift-клики из нижнего инвентаря
+        if (event.getClickedInventory() == null || event.getClickedInventory().equals(event.getView().getTopInventory()) || event.isShiftClick()) {
+            event.setCancelled(true);
+        }
+
+        if (!event.getView().getTopInventory().equals(event.getClickedInventory())) {
+            return;
+        }
+
         ItemStack clicked = event.getCurrentItem();
         if (clicked == null || clicked.getType() == Material.AIR) return;
 
-        if (title.equals("Выбор суффикса")) {
-            event.setCancelled(true);
+        if (isPlayerMenu) {
             if (clicked.getType() == Material.BARRIER) {
                 plugin.getManager().setPlayerPrefix(player.getUniqueId(), null);
                 plugin.refreshTab(player);
@@ -117,8 +162,7 @@ public class PrefixGuiListener implements Listener {
                         .append(GradientUtil.animatedGradient(def.suffix(), def.colors(), 0)));
                 player.closeInventory();
             }
-        } else if (title.equals("Админ-панель суффиксов")) {
-            event.setCancelled(true);
+        } else {
             int slot = event.getRawSlot();
             List<PrefixDefinition> list = new ArrayList<>(plugin.getManager().getAll());
             if (slot >= 0 && slot < list.size()) {
